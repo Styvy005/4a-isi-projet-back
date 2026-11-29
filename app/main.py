@@ -13,4 +13,4 @@ def greet():
     return {"message": "Hello World"}
 
 api.include_router(products.router)
-app.include_router(api)
+app.include_router(api)  
