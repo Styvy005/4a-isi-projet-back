@@ -9,7 +9,7 @@ from sqlmodel import Session, create_engine
 ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = Path(os.environ.get("DATABASE_PATH", ROOT / "data" / "Pol-eat-heck.db"))
 
-engine = create_engine(f"sqlite://{DB_PATH}", connect_args={"check_same_thread": False})
+engine = create_engine(f"sqlite:///{DB_PATH}", connect_args={"check_same_thread": False})
 
 @event.listens_for(engine, "connect")
 def activer_cles_etrangeres(connexion, _):

@@ -5,6 +5,7 @@ Au cas où tu aimerais avoir un bon visuel de ce fichier et que tu es sur VS Cod
 Pour créer un admin: python3 db/create_admin.py data/pol-eat-heck.db
 
 **Adresse de base** : `http://localhost:8000/api`
+**Adresse de la documentation de l'API** : `http://localhost:8000/docs`
 **Format** : JSON partout, sauf la connexion (formulaire). Dates : `"AAAA-MM-JJ"`.
 **Token** : obtenu avec `/auth/login`, valable 60 min, envoyé dans `Authorization: Bearer <token>`.
 **Erreurs** : le body est `{"detail": "message"}`.
