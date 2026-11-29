@@ -1,10 +1,10 @@
 # Produits: read pour tous, write pour les administrateurs
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy.exc import IntegrityError
-from sqlmodel import delete, select
+#from sqlalchemy.exc import IntegrityError
+from sqlmodel import select
 
-from db.models import Product, ProductCreate, ProductRead, ProductUpdate
+from db.models import Product, ProductRead
 
 from ..deps import SessionDep
 
