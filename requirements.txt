@@ -1,1 +1,6 @@
+# pip install -r requirements.txt
 fastapi[standard]
+sqlmodel
+bcrypt
+pyjwt
+pytest
