@@ -2,7 +2,7 @@
 from datetime import date
 from typing import List, Optional
 from sqlmodel import SQLModel, Field
-from db.models import AvailabilityType, MenuRead, OrderItemCreate
+from db.models import AvailabilityType, MenuRead, OrderItemCreate, OrderStatus
 
 # Un produit dans la reponse d'un menu : son id, son nom et combien il y en a dans le menu
 class MenuProduitLu(SQLModel):
@@ -48,3 +48,8 @@ class Commande(SQLModel):
     pickup_date: date
     items: List[OrderItemCreate] = []
     menus: List[MenuCommande] = []
+
+# Ce que l'admin envoie pour changer le statut d'une commande, ex: {"status": "COMPLETED"}
+# (RESERVED, COMPLETED, NO_SHOW ou CANCELLED, toute autre valeur donne un 422)
+class ChangementStatut(SQLModel):
+    status: OrderStatus

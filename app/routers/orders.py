@@ -8,8 +8,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 from db.models import Menu, Order, OrderItem, OrderRead, OrderStatus, Product
-from ..deps import SessionDep, UserDep
-from ..schemas import Commande
+from ..deps import AdminDep, SessionDep, UserDep
+from ..schemas import ChangementStatut, Commande
 
 # Toutes les routes de ce fichier commencent par /api/orders
 router = APIRouter(prefix="/orders", tags=["Commandes"])
@@ -81,6 +81,31 @@ def annuler(order_id: int, user: UserDep, session: SessionDep):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Seule une commande RESERVED peut etre annulee")
     # En passant a CANCELLED, un trigger de la base remet les produits en stock
     commande.status = OrderStatus.CANCELLED
+    session.add(commande)
+    session.commit()
+    session.refresh(commande)
+    return commande
+
+
+# --- Routes reservees aux administrateurs ---
+
+# GET /api/orders : toutes les commandes, ou ?jour=2026-12-01 pour celles a retirer ce jour-la
+@router.get("", response_model=list[OrderRead], summary="Toutes les commandes (admin)")
+def toutes(session: SessionDep, _: AdminDep, jour: date | None = None):
+    requete = select(Order).order_by(Order.pickup_date)
+    if jour is not None:
+        requete = requete.where(Order.pickup_date == jour)
+    return session.exec(requete).all()
+
+
+# PATCH /api/orders/5/status : l'admin note que la commande est retiree (COMPLETED),
+# pas venue chercher (NO_SHOW) ou annulee (CANCELLED, le trigger remet alors le stock)
+@router.patch("/{order_id}/status", response_model=OrderRead, summary="Changer le statut (admin)")
+def changer_statut(order_id: int, data: ChangementStatut, session: SessionDep, _: AdminDep):
+    commande = session.get(Order, order_id)
+    if commande is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Commande introuvable")
+    commande.status = data.status
     session.add(commande)
     session.commit()
     session.refresh(commande)
