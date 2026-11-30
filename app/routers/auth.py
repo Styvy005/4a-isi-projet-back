@@ -1,12 +1,15 @@
 # Les comptes : creer un compte, se connecter, voir son profil, changer son mot de passe
 
-from fastapi import APIRouter, HTTPException, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlmodel import select
 
 from db.models import User, UserCreateResponse
 from ..deps import SessionDep
-from ..schemas import Inscription
-from ..security import generer_mot_de_passe, hasher
+from ..schemas import Inscription, Token
+from ..security import creer_jeton, generer_mot_de_passe, hasher, verifier
 
 # Toutes les routes de ce fichier commencent par /api/auth
 router = APIRouter(prefix="/auth", tags=["Comptes"])
@@ -34,3 +37,23 @@ def inscrire(data: Inscription, session: SessionDep):
     # Le mot de passe en clair n'existe que dans cette reponse
     # user.model_dump() transforme le compte en dictionnaire, ** le deballe en parametres
     return UserCreateResponse(**user.model_dump(), generated_password=mot_de_passe)
+
+
+# POST /api/auth/login : le client envoie un formulaire avec username et password
+# OAuth2PasswordRequestForm lit ce formulaire pour nous (c'est aussi ce qu'utilise le bouton Authorize de /docs)
+# Depends() : FastAPI remplit "form" tout seul avant d'appeler la fonction
+@router.post("/login", response_model=Token, summary="Se connecter")
+def connexion(form: Annotated[OAuth2PasswordRequestForm, Depends()], session: SessionDep):
+    # Cherche le compte qui a ce nom
+    user = session.exec(select(User).where(User.username == form.username)).first()
+
+    # Compte inconnu OU mauvais mot de passe : meme reponse, pour ne pas aider quelqu'un qui devine
+    if user is None or not verifier(form.password, user.password_hash):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Identifiants incorrects")
+
+    # 403 = interdit : le compte existe mais l'admin l'a bloque
+    if user.is_blocked:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Compte bloque")
+
+    # Tout est bon : on donne un jeton qui prouve qui il est pendant 60 minutes
+    return Token(access_token=creer_jeton(user.id))
