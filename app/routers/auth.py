@@ -1,0 +1,36 @@
+# Les comptes : creer un compte, se connecter, voir son profil, changer son mot de passe
+
+from fastapi import APIRouter, HTTPException, status
+from sqlmodel import select
+
+from db.models import User, UserCreateResponse
+from ..deps import SessionDep
+from ..schemas import Inscription
+from ..security import generer_mot_de_passe, hasher
+
+# Toutes les routes de ce fichier commencent par /api/auth
+router = APIRouter(prefix="/auth", tags=["Comptes"])
+
+
+# POST /api/auth/register : le client envoie {"username": "..."}
+# status_code=201 : "cree", le code HTTP habituel quand on ajoute quelque chose
+# response_model : ce que le client recoit (le compte + le mot de passe genere)
+@router.post("/register", response_model=UserCreateResponse, status_code=201, summary="Creer un compte (mot de passe est donne une seule fois)")
+def inscrire(data: Inscription, session: SessionDep):
+    # Cherche si un compte porte deja ce nom
+    deja = session.exec(select(User).where(User.username == data.username)).first()
+    if deja:
+        # 409 = conflit : le nom est deja pris, on arrete tout ici
+        raise HTTPException(status.HTTP_409_CONFLICT, "Nom d'utilisateur deja pris")
+
+    # Le serveur choisit le mot de passe, et on ne garde que son empreinte (hash) dans la base
+    mot_de_passe = generer_mot_de_passe()
+    user = User(username=data.username, password_hash=hasher(mot_de_passe))
+
+    session.add(user)      # prepare l'ajout du compte
+    session.commit()       # ecrit vraiment dans la base
+    session.refresh(user)  # relit le compte pour recuperer ce que la base a rempli (id, date)
+
+    # Le mot de passe en clair n'existe que dans cette reponse
+    # user.model_dump() transforme le compte en dictionnaire, ** le deballe en parametres
+    return UserCreateResponse(**user.model_dump(), generated_password=mot_de_passe)
