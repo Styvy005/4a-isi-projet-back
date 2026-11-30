@@ -1,17 +1,20 @@
-#  Les routes /api
+# Point de depart du back : on cree l'application et on y branche toutes les routes /api
 from fastapi import FastAPI, APIRouter
 from .routers import products, menus
 
+# L'application elle-meme : c'est elle qu'uvicorn lance
 app = FastAPI(title="Pol-eat-heck API")
 
-api = APIRouter(prefix="/API")
-
+# Un "routeur" qui regroupe toutes les routes de l'API sous l'adresse /api
+# (comme ecrit dans le README : http://localhost:8000/api)
+api = APIRouter(prefix="/api")
 
 
 @app.get("/", summary="Hello world")
 def greet():
     return {"message": "Hello World"}
 
-api.include_router(products.router)
-api.include_router(menus.router)
-app.include_router(api)  
+# On branche chaque groupe de routes dans /api
+api.include_router(products.router)   # /api/products
+api.include_router(menus.router)      # /api/menus
+app.include_router(api)
