@@ -2,7 +2,7 @@
 from datetime import date
 from typing import List, Optional
 from sqlmodel import SQLModel, Field
-from db.models import AvailabilityType, MenuRead
+from db.models import AvailabilityType, MenuRead, OrderItemCreate
 
 # Un produit dans la reponse d'un menu : son id, son nom et combien il y en a dans le menu
 class MenuProduitLu(SQLModel):
@@ -36,3 +36,15 @@ class MenuUpdate(SQLModel):
 # Ce que l'admin envoie pour bloquer (true) ou debloquer (false) un compte
 class Blocage(SQLModel):
     is_blocked: bool
+
+# Un menu dans une commande : lequel et combien de fois
+class MenuCommande(SQLModel):
+    menu_id: int
+    quantity: int = Field(default=1, gt=0)
+
+# Ce que le client envoie pour commander : le jour de retrait, des produits et/ou des menus
+# (comme OrderCreate de db/models.py, avec les menus en plus)
+class Commande(SQLModel):
+    pickup_date: date
+    items: List[OrderItemCreate] = []
+    menus: List[MenuCommande] = []
