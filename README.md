@@ -2,7 +2,20 @@
 
 Au cas où tu aimerais avoir un bon visuel de ce fichier et que tu es sur VS Code, fais cette combinaison: Ctrl + Shift + V
 
-Pour créer un admin: python3 db/create_admin.py data/pol-eat-heck.db
+## Lancer le back
+
+```bash
+git clone --recurse-submodules https://github.com/Styvy005/4a-isi-projet-back.git   # récupère aussi db/ et front/
+cd 4a-isi-projet-back
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python3 scripts/init_db.py --seed                    # construit data/Pol-eat-heck.db avec les données de test
+python3 db/create_admin.py data/Pol-eat-heck.db      # crée un compte administrateur
+uvicorn app.main:app --reload                         # lance le serveur sur http://localhost:8000
+pytest                                                # lance les tests (sur une base temporaire)
+```
+
+Le site du front est servi sur `http://localhost:8000/`.
 
 **Adresse de base** : `http://localhost:8000/api`
 **Adresse de la documentation de l'API** : `http://localhost:8000/docs`
