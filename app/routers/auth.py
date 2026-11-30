@@ -6,8 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlmodel import select
 
-from db.models import User, UserCreateResponse
-from ..deps import SessionDep
+from db.models import User, UserCreateResponse, UserRead
+from ..deps import SessionDep, UserDep
 from ..schemas import Inscription, Token
 from ..security import creer_jeton, generer_mot_de_passe, hasher, verifier
 
@@ -57,3 +57,11 @@ def connexion(form: Annotated[OAuth2PasswordRequestForm, Depends()], session: Se
 
     # Tout est bon : on donne un jeton qui prouve qui il est pendant 60 minutes
     return Token(access_token=creer_jeton(user.id))
+
+
+# GET /api/auth/me : "qui suis-je ?"
+# user: UserDep -> FastAPI lit le jeton et retrouve le compte avant d'entrer ici (sinon 401 ou 403)
+# response_model=UserRead : on renvoie le compte SANS le password_hash
+@router.get("/me", response_model=UserRead, summary="Qui suis-je ?")
+def moi(user: UserDep):
+    return user
