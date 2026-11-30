@@ -32,3 +32,7 @@ class MenuUpdate(SQLModel):
     start_date: Optional[date] = None
     end_date: Optional[date] = None
     is_active: Optional[bool] = None
+
+# Ce que l'admin envoie pour bloquer (true) ou debloquer (false) un compte
+class Blocage(SQLModel):
+    is_blocked: bool
