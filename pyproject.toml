@@ -4,3 +4,8 @@ requires-python = ">=3.10"
 
 [tool.fastapi]
 entrypoint = "app.main:app"
+
+[tool.pytest.ini_options]
+# pytest cherche les tests dans tests/ et peut importer "app" et "db" depuis la racine du depot
+testpaths = ["tests"]
+pythonpath = ["."]
