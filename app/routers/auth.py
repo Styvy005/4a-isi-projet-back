@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlmodel import select
 
-from db.models import User, UserCreateResponse, UserRead
+from db.models import PasswordChange, User, UserCreateResponse, UserRead
 from ..deps import SessionDep, UserDep
 from ..schemas import Inscription, Token
 from ..security import creer_jeton, generer_mot_de_passe, hasher, verifier
@@ -65,3 +65,19 @@ def connexion(form: Annotated[OAuth2PasswordRequestForm, Depends()], session: Se
 @router.get("/me", response_model=UserRead, summary="Qui suis-je ?")
 def moi(user: UserDep):
     return user
+
+
+# PATCH /api/auth/me/password : changer son mot de passe (il faut etre connecte)
+# Le client envoie {"old_password": "...", "new_password": "..."}
+# status_code=204 : "fait, rien a renvoyer"
+@router.patch("/me/password", status_code=204, summary="Changer son mot de passe")
+def changer_mot_de_passe(data: PasswordChange, user: UserDep, session: SessionDep):
+    # On verifie l'ancien mot de passe, pour qu'un jeton vole ne suffise pas a changer le mot de passe
+    if not verifier(data.old_password, user.password_hash):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Ancien mot de passe incorrect")
+    if len(data.new_password) < 8:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "8 caracteres minimum")
+    # On remplace l'empreinte, jamais le mot de passe en clair
+    user.password_hash = hasher(data.new_password)
+    session.add(user)
+    session.commit()
