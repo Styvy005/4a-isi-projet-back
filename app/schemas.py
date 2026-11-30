@@ -1,8 +1,10 @@
 # Les formes de donnees qui manquent dans db/models.py (ce que le client envoie ou recoit)
-from typing import List 
+from datetime import date
+from typing import List, Optional
 from sqlmodel import SQLModel, Field
-from db.models import MenuRead
+from db.models import AvailabilityType, MenuRead
 
+# Un produit dans la reponse d'un menu : son id, son nom et combien il y en a dans le menu
 class MenuProduitLu(SQLModel):
     product_id: int
     name: str
@@ -21,3 +23,12 @@ class Inscription(SQLModel):
 class Token(SQLModel):
     access_token: str
     token_type: str = "bearer"
+
+# Ce que l'admin envoie pour modifier un menu : tous les champs sont facultatifs (None = "je ne change pas")
+class MenuUpdate(SQLModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    availability_type: Optional[AvailabilityType] = None
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    is_active: Optional[bool] = None
